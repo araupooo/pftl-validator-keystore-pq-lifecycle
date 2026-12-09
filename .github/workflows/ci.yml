@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install pycryptodome==4.3.0 liboqs-python==0.16.0.2
+      # liboqs-python's wheel is PURE PYTHON: pip installs only the
+      # wrapper. The NATIVE liboqs 0.16.0 is resolved at the first
+      # `import oqs`, from OQS_INSTALL_PATH or $HOME/_oqs, and otherwise
+      # auto-installed from the liboqs 0.16.0 source (git clone + CMake
+      # build, several minutes, needs network/git/cmake — the runner has
+      # all three). Warm it up here so a provisioning failure is
+      # diagnosed as its own step, not as a suite failure.
+      - name: Provision native liboqs (first import)
+        run: |
+          python3 -c "import oqs; print('liboqs', oqs.oqs_version())"
+      - name: Run the suite (scripts (a)-(d))
+        run: |
+          set -o pipefail
+          cd scripts
+          # --require-liboqs: liboqs-python is installed in the step
+          # above, so the liboqs backend must actually run -- a skip
+          # (missing import) or a failure during measurement must fail
+          # the job, not silently pass.
+          sh run_all.sh --require-liboqs 2>&1 | tee outputs/run_all.log
+      - name: Upload unedited logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-logs
+          path: scripts/outputs/
+          if-no-files-found: error
+  pages:
+    needs: assess
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
