@@ -1,0 +1,259 @@
+inspection-transcript: postfiatd checkout /home/hatch/workspace/postfiatd-amendment/postfiatd
+inspection-transcript: expected pin 24c5487d9bfc99171380960e4eeb1543a724cfae
+inspection-transcript: actual HEAD 24c5487d9bfc99171380960e4eeb1543a724cfae
+inspection-transcript: pin OK
+== G1: validator_token / validation_seed config paths ==
+31:    if (config.exists(SECTION_VALIDATOR_TOKEN) &&
+32:        config.exists(SECTION_VALIDATION_SEED))
+35:        JLOG(j.fatal()) << "Cannot specify both [" SECTION_VALIDATION_SEED
+36:                           "] and [" SECTION_VALIDATOR_TOKEN "]";
+40:    if (config.exists(SECTION_VALIDATOR_TOKEN))
+44:                config.section(SECTION_VALIDATOR_TOKEN).lines()))
+54:                    << "Invalid token specified in [" SECTION_VALIDATOR_TOKEN
+69:                << "Invalid token specified in [" SECTION_VALIDATOR_TOKEN "]";
+72:    else if (config.exists(SECTION_VALIDATION_SEED))
+75:            config.section(SECTION_VALIDATION_SEED).lines().front());
+80:                << "Invalid seed specified in [" SECTION_VALIDATION_SEED "]";
+== G1: token path keeps manifest master key, secret is the signing key ==
+    if (config.exists(SECTION_VALIDATOR_TOKEN))
+    {
+        // token is non-const so it can be moved from
+        if (auto token = loadValidatorToken(
+                config.section(SECTION_VALIDATOR_TOKEN).lines()))
+        {
+            auto const pk =
+                derivePublicKey(KeyType::secp256k1, token->validationSecret);
+            auto const m = deserializeManifest(base64_decode(token->manifest));
+
+            if (!m || pk != m->signingKey)
+            {
+                configInvalid_ = true;
+                JLOG(j.fatal())
+                    << "Invalid token specified in [" SECTION_VALIDATOR_TOKEN
+                       "]";
+            }
+            else
+            {
+                keys.emplace(m->masterKey, pk, token->validationSecret);
+                nodeID = calcNodeID(m->masterKey);
+                sequence = m->sequence;
+                manifest = std::move(token->manifest);
+== G1: seed path sets master == ephemeral, sequence 0 ==
+            SecretKey const sk = generateSecretKey(KeyType::secp256k1, *seed);
+            PublicKey const pk = derivePublicKey(KeyType::secp256k1, sk);
+            keys.emplace(pk, pk, sk);
+            nodeID = calcNodeID(pk);
+            sequence = 0;
+        }
+== G2: permission-check TODO in the config loader ==
+155:// TODO: Check permissions on config file before using it.
+== G2: no 0600/chmod enforcement in the config load paths ==
+(no hits, as expected)
+== G3: seed-configured validator has sequence 0, no manifest ==
+88:            sequence = 0;
+== G4: revocation is sequence 0xFFFFFFFF (Manifest.h design comment) ==
+71:    compromised, a manifest with sequence number 0xFFFFFFFF will supersede a
+== G4: revoked() is sequence == uint32 max (Manifest.cpp) ==
+Manifest::revoked(std::uint32_t sequence)
+{
+    // The maximum possible sequence number means that the master key has
+    // been revoked.
+    return sequence == std::numeric_limits<std::uint32_t>::max();
+== G4: untrusted entries are evicted (revocation retention) ==
+ManifestCache::evictUntrustedOverflow()
+{
+    // Drop the oldest unlisted entries until the bound holds. Keys that were
+    // promoted or updated uncapped since admission have already left the set
+    // and are skipped when their order entry is reached.
+    while (untrustedKeys_.size() > maxUntrusted_ && !untrustedOrder_.empty())
+    {
+        auto const key = untrustedOrder_.front();
+        untrustedOrder_.pop_front();
+        if (!untrustedKeys_.erase(key))
+            continue;
+
+        auto const it = map_.find(key);
+        if (it == map_.end())
+            continue;
+
+        if (!it->second.revoked() && it->second.signingKey)
+            signingToMasterKeys_.erase(*it->second.signingKey);
+
+        if (auto stream = j_.debug())
+            logMftAct(stream, "EvictedUntrusted", key, it->second.sequence);
+
+        map_.erase(it);
+        seq_++;
+== G4: flood test accepts then evicts an unlisted revocation ==
+        // Unlisted revocations are evictable like any other unlisted entry.
+        auto const revoked = makeManifest(
+            randomSecretKey(), std::numeric_limits<std::uint32_t>::max());
+        BEAST_EXPECT(
+            cache.applyManifest(clone(revoked), capped) ==
+            ManifestDisposition::accepted);
+        BEAST_EXPECT(cache.revoked(revoked.masterKey));
+        for (int i = 0; i < 3; ++i)
+            BEAST_EXPECT(admitFresh());
+        BEAST_EXPECT(!cache.revoked(revoked.masterKey));
+== G5: applyManifest dispositions (Manifest.cpp) ==
+ManifestCache::applyManifest(
+    Manifest m,
+    ManifestRateLimitCapPolicy const policy)
+== G5: trust is the validator LIST, not manifest admission ==
+ValidatorList::trusted(
+    ValidatorList::shared_lock const&,
+    PublicKey const& identity) const
+{
+    auto const pubKey = validatorManifests_.getMasterKey(identity);
+    return trustedMasterKeys_.find(pubKey) != trustedMasterKeys_.end();
+== manifest version: only version 0 understood ==
+        // We only understand "version 0" manifests at this time:
+        if (st.isFieldPresent(sfVersion) && st.getFieldU16(sfVersion) != 0)
+            return std::nullopt;
+== manifest structural rules: revocation carries no ephemeral key/sig ==
+        bool const hasEphemeralKey = st.isFieldPresent(sfSigningPubKey);
+        bool const hasEphemeralSig = st.isFieldPresent(sfSignature);
+
+        if (Manifest::revoked(seq))
+        {
+            // Revocation manifests should not specify a new signing key
+            // or a signing key signature.
+            if (hasEphemeralKey)
+                return std::nullopt;
+
+            if (hasEphemeralSig)
+                return std::nullopt;
+        }
+        else
+        {
+            // Regular manifests should contain a signing key and an
+            // associated signature.
+            if (!hasEphemeralKey)
+                return std::nullopt;
+
+            if (!hasEphemeralSig)
+                return std::nullopt;
+
+            auto const spk = st.getFieldVL(sfSigningPubKey);
+
+            if (!publicKeyType(makeSlice(spk)))
+                return std::nullopt;
+
+            signingKey.emplace(makeSlice(spk));
+
+            // The signing and master keys can't be the same
+            if (*signingKey == masterKey)
+                return std::nullopt;
+== manifest verify: ephemeral signature + master signature ==
+    // Signing key and signature are not required for
+    // master key revocations
+    if (!revoked() && !ripple::verify(st, HashPrefix::manifest, *signingKey))
+        return false;
+
+    return ripple::verify(
+        st, HashPrefix::manifest, masterKey, sfMasterSignature);
+== manifest verify: generic verify dispatches secp256k1 + Ed25519 (no ML-DSA branch) ==
+bool
+verify(
+    PublicKey const& publicKey,
+    Slice const& m,
+    Slice const& sig,
+    bool mustBeFullyCanonical) noexcept
+{
+    if (auto const type = publicKeyType(publicKey))
+    {
+        if (*type == KeyType::secp256k1)
+        {
+            return verifyDigest(
+                publicKey, sha512Half(m), sig, mustBeFullyCanonical);
+        }
+        else if (*type == KeyType::ed25519)
+        {
+            if (!ed25519Canonical(sig))
+                return false;
+
+            // We internally prefix Ed25519 keys with a 0xED
+            // byte to distinguish them from secp256k1 keys
+            // so when verifying the signature, we need to
+            // first strip that prefix.
+            return ed25519_sign_open(
+                       m.data(), m.size(), publicKey.data() + 1, sig.data()) ==
+                0;
+        }
+    }
+    return false;
+== manifest verify: verifyDigest is secp256k1-specific (throws otherwise) ==
+bool
+verifyDigest(
+    PublicKey const& publicKey,
+    uint256 const& digest,
+    Slice const& sig,
+    bool mustBeFullyCanonical) noexcept
+{
+    if (publicKeyType(publicKey) != KeyType::secp256k1)
+        LogicError("sign: secp256k1 required for digest signing");
+== revocation loads from [validator_key_revocation] config + gossip ==
+        auto mo = deserializeManifest(base64_decode(revocationStr));
+
+        if (!mo || !mo->revoked() ||
+            applyManifest(
+                std::move(*mo), ManifestRateLimitCapPolicy::uncapped) ==
+                ManifestDisposition::invalid)
+== manifest size cap: 512 bytes (ManifestMessages.h) ==
+// Bound both protobuf overhead and attacker-controlled serialized objects.
+inline constexpr std::size_t maxManifestBatchCount = 500;
+inline constexpr std::size_t maxManifestBatchBytes = 512 * 1024;
+// Largest serialized manifest the format can legitimately carry:
+//   sfVersion 4 + sfSequence 5 + sfPublicKey 35 + sfSigningPubKey 35 +
+//   sfSignature 74 + sfMasterSignature 75 + sfDomain (256 + 3) = 487 bytes.
+inline constexpr std::size_t maxManifestBytes = 512;
+== manifest size cap: initial sync omits unlisted revocations ==
+// The initial sync for a new peer: every listed key's manifest (revocations
+// included), then up to maxUntrusted live manifests from unlisted keys chosen
+// at random, all in count- and byte-bounded batches. Revocations of unlisted
+// keys are never sent: they tell a peer nothing it can use and are exactly
+// what a flood consists of. The greeting therefore grows with the validator
+== key parsing: only 33-byte secp256k1/Ed25519 keys ==
+std::optional<KeyType>
+publicKeyType(Slice const& slice)
+{
+    if (slice.size() == 33)
+    {
+        if (slice[0] == 0xED)
+            return KeyType::ed25519;
+
+        if (slice[0] == 0x02 || slice[0] == 0x03)
+            return KeyType::secp256k1;
+    }
+
+    return std::nullopt;
+== node identity: [node_seed] is a section name, not a derivation ==
+63:#define SECTION_NODE_SEED "node_seed"
+== node identity: CLI seed, [node_seed] config, or wallet DB ==
+    {
+        seed = parseGenericSeed(cmdline["nodeid"].as<std::string>(), false);
+
+        if (!seed)
+            Throw<std::runtime_error>("Invalid 'nodeid' in command line");
+    }
+    else if (app.config().exists(SECTION_NODE_SEED))
+    {
+        seed = parseBase58<Seed>(
+            app.config().section(SECTION_NODE_SEED).lines().front());
+
+        if (!seed)
+            Throw<std::runtime_error>("Invalid [" SECTION_NODE_SEED
+                                      "] in configuration file");
+    }
+
+    if (seed)
+    {
+        auto secretKey = generateSecretKey(KeyType::secp256k1, *seed);
+        auto publicKey = derivePublicKey(KeyType::secp256k1, secretKey);
+
+        return {publicKey, secretKey};
+== no ML-KEM / Kyber code anywhere in src/ ==
+(no hits, as expected)
+== no KEM code anywhere in src/ ==
+(no hits, as expected)
+inspection-transcript: PASS

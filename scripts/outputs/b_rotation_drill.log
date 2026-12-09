@@ -1,0 +1,81 @@
+b_rotation_drill: manifest rotation + compromise-response drill
+pin: postfiatd 24c5487d9bfc99171380960e4eeb1543a724cfae (Manifest.h/Manifest.cpp)
+ASSUMPTION [ESTIMASI] gossip round = 5 s, validation rate = 1 per 4 s per validator
+CLOCK  T+0 compromise, T+60 detection, T+120 new manifest, T+135 convergence
+== 0. genesis: 5 validators, sequence 1 ==
+PASS  genesis V1 accepted by P1 seq 1
+PASS  genesis V1 accepted by P2 seq 1
+PASS  genesis V1 accepted by P3 seq 1
+PASS  genesis V1 accepted by P4 seq 1
+PASS  genesis V1 accepted by P5 seq 1
+PASS  genesis V2 accepted by P1 seq 1
+PASS  genesis V2 accepted by P2 seq 1
+PASS  genesis V2 accepted by P3 seq 1
+PASS  genesis V2 accepted by P4 seq 1
+PASS  genesis V2 accepted by P5 seq 1
+PASS  genesis V3 accepted by P1 seq 1
+PASS  genesis V3 accepted by P2 seq 1
+PASS  genesis V3 accepted by P3 seq 1
+PASS  genesis V3 accepted by P4 seq 1
+PASS  genesis V3 accepted by P5 seq 1
+PASS  genesis V4 accepted by P1 seq 1
+PASS  genesis V4 accepted by P2 seq 1
+PASS  genesis V4 accepted by P3 seq 1
+PASS  genesis V4 accepted by P4 seq 1
+PASS  genesis V4 accepted by P5 seq 1
+PASS  genesis V5 accepted by P1 seq 1
+PASS  genesis V5 accepted by P2 seq 1
+PASS  genesis V5 accepted by P3 seq 1
+PASS  genesis V5 accepted by P4 seq 1
+PASS  genesis V5 accepted by P5 seq 1
+INFO  all peers hold seq 1 for all 5 validators
+== 1. ephemeral-key compromise (V3), T+0 compromise, T+60 detect, T+120 new manifest ==
+PASS  gossip convergence rounds 3 rounds to inform 5 peers
+PASS  gossip delivery schedule round 1: +1 peer, round 2: +2, round 3: +1
+PASS  convergence time T+120s + 3 rounds x 5s = T+135s
+PASS  mixed-version window length T+60s .. T+135s = 75 s
+PASS  old-key validations generated in window one per 4 s interval, T+64..T+132 = 18 messages
+INFO  receipt times: P1@T+120, P2@T+125, P3@T+130, P4@T+130, P5@T+135
+PASS  new manifest accepted by all peers 5/5 accepted
+PASS  old-key validations accepted before convergence 82/90 peer-verifications accepted (peers still on V3-eph-1)
+PASS  old-key validations rejected once a peer holds seq 2 8/90 peer-verifications rejected (peer already held seq 2)
+PASS  old key retired on all peers after convergence 5/5 hold V3-eph-2
+INFO  mixed-version rule: old-key validations accepted only until a peer
+INFO  has seq 2; after convergence the old ephemeral key is discarded
+== 2. replay: old V3 seq-1 manifest re-gossiped ==
+PASS  replayed seq-1 manifest is stale on all peers 5/5 stale
+== 3. forged manifest: V3 seq-3 with a bad signature ==
+PASS  forged manifest is invalid on all peers 5/5 invalid
+PASS  forged key not installed anywhere 5/5 still hold V3-eph-2
+== 4. master-key compromise (V2): revocation manifest seq 0xFFFFFFFF ==
+PASS  revocation manifest accepted by all peers 5/5 accepted
+PASS  V2 ephemeral key discarded on all peers 5/5 hold revoked seq 4294967295
+PASS  V2 signing key no longer in signing map 0/5 map entries
+PASS  post-revocation manifest is stale (no higher sequence exists) 5/5 stale
+PASS  replayed revocation is stale (equal sequence) 5/5 stale
+INFO  consequence: within this drill (peers retain the manifest) V2's
+INFO  identity is permanently retired; a new master key is a new
+INFO  validator identity (see report Sec. 7.3). In the real network
+INFO  permanence holds for a LISTED validator; an unlisted revocation
+INFO  can be evicted from a peer's cache under untrusted-capacity
+INFO  pressure (Manifest.cpp evictUntrustedOverflow; report Sec. 7 G4).
+== 5. seed-configured validator (no manifest, sequence 0) ==
+PASS  seed-configured rotation needs manual peer updates 5 peer config updates (keygen is operator work, not peer work)
+PASS  manifest rotation needs no manual peer updates 0 manual peer steps (gossip only)
+INFO  seed-configured validators cannot rotate without operator action on
+INFO  every peer; manifest validators rotate by gossip (drill 1)
+== 6. key-reuse guards (badMasterKey / badEphemeralKey) ==
+PASS  master key reused as ephemeral -> badMasterKey 5/5 badMasterKey
+PASS  ephemeral key reused -> badEphemeralKey 5/5 badEphemeralKey
+== 7. structural admission (deserialize rules) + uint32 sequences ==
+PASS  sequence above uint32 rejected ValueError for seq 0x100000000
+PASS  negative sequence rejected ValueError for seq -1
+PASS  ephemeral key equal to master key -> invalid 5/5 invalid
+PASS  revocation carrying an ephemeral key -> invalid 5/5 invalid
+PASS  revocation carrying an ephemeral signature -> invalid 5/5 invalid
+PASS  regular manifest without ephemeral key -> invalid 5/5 invalid
+PASS  regular manifest without ephemeral signature -> invalid 5/5 invalid
+PASS  regular manifest with bad ephemeral signature -> invalid 5/5 invalid
+PASS  revoked identity stays revoked (no higher sequence exists) 5/5 still hold revoked V2
+b_rotation_drill: 55 passed, 0 failed
+RESULT: PASS

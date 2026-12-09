@@ -1,0 +1,310 @@
+===== a_keygen_audit =====
+a_keygen_audit: ML-KEM (FIPS 203) + ML-DSA (FIPS 204) key-generation audit
+test keys only: all seeds are SHA-256 of fixed public labels
+== 1. entropy interface ==
+PASS  urandom-16-distinct 16 draws, 16 distinct
+PASS  urandom-32-bytes every draw 32 bytes
+PASS  secrets-16-distinct 16 draws, 16 distinct
+NOTE  RBG certification (approved RBG, FIPS 203 Sec. 3.3 / FIPS 204 Sec. 3.6.1)
+NOTE  is a deployment claim and is NOT verified by this script (see report Sec. 10).
+== 2. ML-KEM keygen (FIPS 203 Alg. 16, clean-room mlkem.py) ==
+PASS  ML-KEM-512 ek length 800 == 800
+PASS  ML-KEM-512 dk length 1632 == 1632
+PASS  ML-KEM-512 dk embeds ek dk[384k:768k+32] == ek
+PASS  ML-KEM-512 dk stores H(ek) stored ff643018e3265f1f437d2990a6f0509fe8fd05c8b0ba8abc514932e927fd3949 == computed ff643018e3265f1f437d2990a6f0509fe8fd05c8b0ba8abc514932e927fd3949
+PASS  ML-KEM-512 dk stores z stored z == input z
+PASS  ML-KEM-512 seed determinism sha256(ek) 0037920b7953a99294a12b02b23988ba6cd03d00423482fe64cefb3852a43026
+PASS  ML-KEM-512 distinct seeds distinct keys ek differs
+INFO  ML-KEM-512 test ek sha256 0037920b7953a99294a12b02b23988ba6cd03d00423482fe64cefb3852a43026
+INFO  ML-KEM-512 test dk sha256 58b8465f0c92ba02be4ba3096ec2e6900196d887b1d8ad750306e8a39f8e03c9
+PASS  ML-KEM-512 sec7.2 ek modulus check passes re-encoded t_hat == ek t-part
+PASS  ML-KEM-512 sec7.2 tampered ek detected unreduced coefficient q=3329 does not survive re-encode
+PASS  ML-KEM-512 sec7.3 dk hash check passes H(ek-in-dk) == stored hash
+PASS  ML-KEM-512 sec7.3 tampered dk hash detected stored hash no longer matches H(ek)
+PASS  ML-KEM-512 ct length 768 == 768
+PASS  ML-KEM-512 ct length rule accepts valid ct len == ct_len
+PASS  ML-KEM-512 ct length rule rejects short ct len 767 != ct_len 768
+PASS  ML-KEM-512 encap/decap round-trip K == K'
+PASS  ML-KEM-512 sec7.2 interface accepts valid ek check_encaps_key
+PASS  ML-KEM-512 sec7.2 interface rejects tampered ek modulus check: ByteEncode12(ByteDecode12(ek)) != ek
+PASS  ML-KEM-512 sec7.3 interface accepts valid dk check_decaps_key
+PASS  ML-KEM-512 sec7.3 interface rejects tampered dk hash check: H(dk[384k:768k+32]) != stored H(ek)
+PASS  ML-KEM-512 sec7.3 interface accepts valid inputs check_decaps_inputs
+PASS  ML-KEM-512 sec7.3 interface rejects short ct ct type check: length 767 != 768
+PASS  ML-KEM-768 ek length 1184 == 1184
+PASS  ML-KEM-768 dk length 2400 == 2400
+PASS  ML-KEM-768 dk embeds ek dk[384k:768k+32] == ek
+PASS  ML-KEM-768 dk stores H(ek) stored 292757f83da3d3dffd509f7059bf6a27e440b6571fda8b37fbd26d7c290d5f9e == computed 292757f83da3d3dffd509f7059bf6a27e440b6571fda8b37fbd26d7c290d5f9e
+PASS  ML-KEM-768 dk stores z stored z == input z
+PASS  ML-KEM-768 seed determinism sha256(ek) e82d89ad0e50b1d0d0066a63fdb58c09a8d2ccb7437b1009230f142ed620a1e0
+PASS  ML-KEM-768 distinct seeds distinct keys ek differs
+INFO  ML-KEM-768 test ek sha256 e82d89ad0e50b1d0d0066a63fdb58c09a8d2ccb7437b1009230f142ed620a1e0
+INFO  ML-KEM-768 test dk sha256 e62f7f26189960e0d46df38a0dd41a476fb091d80929cdae3c6a64d61c750034
+PASS  ML-KEM-768 sec7.2 ek modulus check passes re-encoded t_hat == ek t-part
+PASS  ML-KEM-768 sec7.2 tampered ek detected unreduced coefficient q=3329 does not survive re-encode
+PASS  ML-KEM-768 sec7.3 dk hash check passes H(ek-in-dk) == stored hash
+PASS  ML-KEM-768 sec7.3 tampered dk hash detected stored hash no longer matches H(ek)
+PASS  ML-KEM-768 ct length 1088 == 1088
+PASS  ML-KEM-768 ct length rule accepts valid ct len == ct_len
+PASS  ML-KEM-768 ct length rule rejects short ct len 1087 != ct_len 1088
+PASS  ML-KEM-768 encap/decap round-trip K == K'
+PASS  ML-KEM-768 sec7.2 interface accepts valid ek check_encaps_key
+PASS  ML-KEM-768 sec7.2 interface rejects tampered ek modulus check: ByteEncode12(ByteDecode12(ek)) != ek
+PASS  ML-KEM-768 sec7.3 interface accepts valid dk check_decaps_key
+PASS  ML-KEM-768 sec7.3 interface rejects tampered dk hash check: H(dk[384k:768k+32]) != stored H(ek)
+PASS  ML-KEM-768 sec7.3 interface accepts valid inputs check_decaps_inputs
+PASS  ML-KEM-768 sec7.3 interface rejects short ct ct type check: length 1087 != 1088
+PASS  ML-KEM-1024 ek length 1568 == 1568
+PASS  ML-KEM-1024 dk length 3168 == 3168
+PASS  ML-KEM-1024 dk embeds ek dk[384k:768k+32] == ek
+PASS  ML-KEM-1024 dk stores H(ek) stored 1e8a1e22b0ca9c2469d23302dfd204c7285a9ea0525d6ff632ba6b960e76e5d5 == computed 1e8a1e22b0ca9c2469d23302dfd204c7285a9ea0525d6ff632ba6b960e76e5d5
+PASS  ML-KEM-1024 dk stores z stored z == input z
+PASS  ML-KEM-1024 seed determinism sha256(ek) d2412a2d19a1df8c1ca0d68bc88229a65079d57ae13fabeaebd3dc0744071d04
+PASS  ML-KEM-1024 distinct seeds distinct keys ek differs
+INFO  ML-KEM-1024 test ek sha256 d2412a2d19a1df8c1ca0d68bc88229a65079d57ae13fabeaebd3dc0744071d04
+INFO  ML-KEM-1024 test dk sha256 cd8c718ecdc9be854fed87afbc6f18d22c42a2d79278af572dadf007299cdb4b
+PASS  ML-KEM-1024 sec7.2 ek modulus check passes re-encoded t_hat == ek t-part
+PASS  ML-KEM-1024 sec7.2 tampered ek detected unreduced coefficient q=3329 does not survive re-encode
+PASS  ML-KEM-1024 sec7.3 dk hash check passes H(ek-in-dk) == stored hash
+PASS  ML-KEM-1024 sec7.3 tampered dk hash detected stored hash no longer matches H(ek)
+PASS  ML-KEM-1024 ct length 1568 == 1568
+PASS  ML-KEM-1024 ct length rule accepts valid ct len == ct_len
+PASS  ML-KEM-1024 ct length rule rejects short ct len 1567 != ct_len 1568
+PASS  ML-KEM-1024 encap/decap round-trip K == K'
+PASS  ML-KEM-1024 sec7.2 interface accepts valid ek check_encaps_key
+PASS  ML-KEM-1024 sec7.2 interface rejects tampered ek modulus check: ByteEncode12(ByteDecode12(ek)) != ek
+PASS  ML-KEM-1024 sec7.3 interface accepts valid dk check_decaps_key
+PASS  ML-KEM-1024 sec7.3 interface rejects tampered dk hash check: H(dk[384k:768k+32]) != stored H(ek)
+PASS  ML-KEM-1024 sec7.3 interface accepts valid inputs check_decaps_inputs
+PASS  ML-KEM-1024 sec7.3 interface rejects short ct ct type check: length 1567 != 1568
+== 3. ML-DSA keygen (FIPS 204 Alg. 6, PyCryptodome 4.3.0) ==
+PASS  ML-DSA-44 pk size 1312 == 1312
+PASS  ML-DSA-44 sk size 2560 == 2560
+PASS  ML-DSA-44 seed determinism sha256(pk) 201f65fdc26e8c1fa5bad1a212b06174ca9e844281bd1d6661b31921891d0f77
+PASS  ML-DSA-44 distinct seeds distinct keys pk differs
+PASS  ML-DSA-44 seed rebuilds sk sk identical from seed alone
+PASS  ML-DSA-44 pk rebuilds public key pk identical
+INFO  ML-DSA-44 test pk sha256 201f65fdc26e8c1fa5bad1a212b06174ca9e844281bd1d6661b31921891d0f77
+INFO  ML-DSA-44 test sk sha256 30ea60e05552300674a04697432560e8c4587ba5a162e9ad00f6dbb9d9a4d0c1
+PASS  ML-DSA-44 sig size 2420 == 2420
+PASS  ML-DSA-44 sign/verify round-trip verify accepted
+INFO  ML-DSA-44 two signatures of one message identical: False
+PASS  ML-DSA-44 hedged signing (fresh randomness) two signatures differ -> hedged, not deterministic
+PASS  ML-DSA-44 truncated pk refused ValueError
+PASS  ML-DSA-44 wrong-length sig refused ValueError
+PASS  ML-DSA-65 pk size 1952 == 1952
+PASS  ML-DSA-65 sk size 4032 == 4032
+PASS  ML-DSA-65 seed determinism sha256(pk) 1d98e5736299eaf993a8f1008f0c2f5e7f063c395642462fdfc4a8bdb3c1edff
+PASS  ML-DSA-65 distinct seeds distinct keys pk differs
+PASS  ML-DSA-65 seed rebuilds sk sk identical from seed alone
+PASS  ML-DSA-65 pk rebuilds public key pk identical
+INFO  ML-DSA-65 test pk sha256 1d98e5736299eaf993a8f1008f0c2f5e7f063c395642462fdfc4a8bdb3c1edff
+INFO  ML-DSA-65 test sk sha256 7dfb4f4732c699e65d57f6464e5efa76c5faa34ab2ff9a4d6dcbf3ea70436c3b
+PASS  ML-DSA-65 sig size 3309 == 3309
+PASS  ML-DSA-65 sign/verify round-trip verify accepted
+INFO  ML-DSA-65 two signatures of one message identical: False
+PASS  ML-DSA-65 hedged signing (fresh randomness) two signatures differ -> hedged, not deterministic
+PASS  ML-DSA-65 truncated pk refused ValueError
+PASS  ML-DSA-65 wrong-length sig refused ValueError
+PASS  ML-DSA-87 pk size 2592 == 2592
+PASS  ML-DSA-87 sk size 4896 == 4896
+PASS  ML-DSA-87 seed determinism sha256(pk) ecac8579a8c1fe3cdce15e70772a4c8ecdff72aaba3c17fa26d6894598e87a28
+PASS  ML-DSA-87 distinct seeds distinct keys pk differs
+PASS  ML-DSA-87 seed rebuilds sk sk identical from seed alone
+PASS  ML-DSA-87 pk rebuilds public key pk identical
+INFO  ML-DSA-87 test pk sha256 ecac8579a8c1fe3cdce15e70772a4c8ecdff72aaba3c17fa26d6894598e87a28
+INFO  ML-DSA-87 test sk sha256 67d1ef4e8bd44c584c86ec7eb345cab43787cad62c747d107ba1fbdabf05a72b
+PASS  ML-DSA-87 sig size 4627 == 4627
+PASS  ML-DSA-87 sign/verify round-trip verify accepted
+INFO  ML-DSA-87 two signatures of one message identical: False
+PASS  ML-DSA-87 hedged signing (fresh randomness) two signatures differ -> hedged, not deterministic
+PASS  ML-DSA-87 truncated pk refused ValueError
+PASS  ML-DSA-87 wrong-length sig refused ValueError
+== 4. liboqs cross-check ==
+liboqs-python faulthandler is disabled
+PASS  liboqs ML-KEM-512 pk size 800 == 800
+PASS  liboqs ML-KEM-512 secret-key size 1632 == 1632
+PASS  liboqs ML-KEM-512 ct size 768 == 768
+PASS  liboqs ML-KEM-512 encap/decap round-trip shared secrets equal
+PASS  liboqs ML-KEM-768 pk size 1184 == 1184
+PASS  liboqs ML-KEM-768 secret-key size 2400 == 2400
+PASS  liboqs ML-KEM-768 ct size 1088 == 1088
+PASS  liboqs ML-KEM-768 encap/decap round-trip shared secrets equal
+PASS  liboqs ML-KEM-1024 pk size 1568 == 1568
+PASS  liboqs ML-KEM-1024 secret-key size 3168 == 3168
+PASS  liboqs ML-KEM-1024 ct size 1568 == 1568
+PASS  liboqs ML-KEM-1024 encap/decap round-trip shared secrets equal
+PASS  liboqs ML-DSA-44 pk size 1312 == 1312
+PASS  liboqs ML-DSA-44 secret-key size 2560 == 2560
+PASS  liboqs ML-DSA-44 sig size 2420 == 2420
+PASS  liboqs ML-DSA-44 sign/verify round-trip verify returned True
+PASS  liboqs ML-DSA-65 pk size 1952 == 1952
+PASS  liboqs ML-DSA-65 secret-key size 4032 == 4032
+PASS  liboqs ML-DSA-65 sig size 3309 == 3309
+PASS  liboqs ML-DSA-65 sign/verify round-trip verify returned True
+PASS  liboqs ML-DSA-87 pk size 2592 == 2592
+PASS  liboqs ML-DSA-87 secret-key size 4896 == 4896
+PASS  liboqs ML-DSA-87 sig size 4627 == 4627
+PASS  liboqs ML-DSA-87 sign/verify round-trip verify returned True
+a_keygen_audit: 123 passed, 0 failed
+RESULT: PASS
+run_all: a_keygen_audit PASS
+===== b_rotation_drill =====
+b_rotation_drill: manifest rotation + compromise-response drill
+pin: postfiatd 24c5487d9bfc99171380960e4eeb1543a724cfae (Manifest.h/Manifest.cpp)
+ASSUMPTION [ESTIMASI] gossip round = 5 s, validation rate = 1 per 4 s per validator
+CLOCK  T+0 compromise, T+60 detection, T+120 new manifest, T+135 convergence
+== 0. genesis: 5 validators, sequence 1 ==
+PASS  genesis V1 accepted by P1 seq 1
+PASS  genesis V1 accepted by P2 seq 1
+PASS  genesis V1 accepted by P3 seq 1
+PASS  genesis V1 accepted by P4 seq 1
+PASS  genesis V1 accepted by P5 seq 1
+PASS  genesis V2 accepted by P1 seq 1
+PASS  genesis V2 accepted by P2 seq 1
+PASS  genesis V2 accepted by P3 seq 1
+PASS  genesis V2 accepted by P4 seq 1
+PASS  genesis V2 accepted by P5 seq 1
+PASS  genesis V3 accepted by P1 seq 1
+PASS  genesis V3 accepted by P2 seq 1
+PASS  genesis V3 accepted by P3 seq 1
+PASS  genesis V3 accepted by P4 seq 1
+PASS  genesis V3 accepted by P5 seq 1
+PASS  genesis V4 accepted by P1 seq 1
+PASS  genesis V4 accepted by P2 seq 1
+PASS  genesis V4 accepted by P3 seq 1
+PASS  genesis V4 accepted by P4 seq 1
+PASS  genesis V4 accepted by P5 seq 1
+PASS  genesis V5 accepted by P1 seq 1
+PASS  genesis V5 accepted by P2 seq 1
+PASS  genesis V5 accepted by P3 seq 1
+PASS  genesis V5 accepted by P4 seq 1
+PASS  genesis V5 accepted by P5 seq 1
+INFO  all peers hold seq 1 for all 5 validators
+== 1. ephemeral-key compromise (V3), T+0 compromise, T+60 detect, T+120 new manifest ==
+PASS  gossip convergence rounds 3 rounds to inform 5 peers
+PASS  gossip delivery schedule round 1: +1 peer, round 2: +2, round 3: +1
+PASS  convergence time T+120s + 3 rounds x 5s = T+135s
+PASS  mixed-version window length T+60s .. T+135s = 75 s
+PASS  old-key validations generated in window one per 4 s interval, T+64..T+132 = 18 messages
+INFO  receipt times: P1@T+120, P2@T+125, P3@T+130, P4@T+130, P5@T+135
+PASS  new manifest accepted by all peers 5/5 accepted
+PASS  old-key validations accepted before convergence 82/90 peer-verifications accepted (peers still on V3-eph-1)
+PASS  old-key validations rejected once a peer holds seq 2 8/90 peer-verifications rejected (peer already held seq 2)
+PASS  old key retired on all peers after convergence 5/5 hold V3-eph-2
+INFO  mixed-version rule: old-key validations accepted only until a peer
+INFO  has seq 2; after convergence the old ephemeral key is discarded
+== 2. replay: old V3 seq-1 manifest re-gossiped ==
+PASS  replayed seq-1 manifest is stale on all peers 5/5 stale
+== 3. forged manifest: V3 seq-3 with a bad signature ==
+PASS  forged manifest is invalid on all peers 5/5 invalid
+PASS  forged key not installed anywhere 5/5 still hold V3-eph-2
+== 4. master-key compromise (V2): revocation manifest seq 0xFFFFFFFF ==
+PASS  revocation manifest accepted by all peers 5/5 accepted
+PASS  V2 ephemeral key discarded on all peers 5/5 hold revoked seq 4294967295
+PASS  V2 signing key no longer in signing map 0/5 map entries
+PASS  post-revocation manifest is stale (no higher sequence exists) 5/5 stale
+PASS  replayed revocation is stale (equal sequence) 5/5 stale
+INFO  consequence: within this drill (peers retain the manifest) V2's
+INFO  identity is permanently retired; a new master key is a new
+INFO  validator identity (see report Sec. 7.3). In the real network
+INFO  permanence holds for a LISTED validator; an unlisted revocation
+INFO  can be evicted from a peer's cache under untrusted-capacity
+INFO  pressure (Manifest.cpp evictUntrustedOverflow; report Sec. 7 G4).
+== 5. seed-configured validator (no manifest, sequence 0) ==
+PASS  seed-configured rotation needs manual peer updates 5 peer config updates (keygen is operator work, not peer work)
+PASS  manifest rotation needs no manual peer updates 0 manual peer steps (gossip only)
+INFO  seed-configured validators cannot rotate without operator action on
+INFO  every peer; manifest validators rotate by gossip (drill 1)
+== 6. key-reuse guards (badMasterKey / badEphemeralKey) ==
+PASS  master key reused as ephemeral -> badMasterKey 5/5 badMasterKey
+PASS  ephemeral key reused -> badEphemeralKey 5/5 badEphemeralKey
+== 7. structural admission (deserialize rules) + uint32 sequences ==
+PASS  sequence above uint32 rejected ValueError for seq 0x100000000
+PASS  negative sequence rejected ValueError for seq -1
+PASS  ephemeral key equal to master key -> invalid 5/5 invalid
+PASS  revocation carrying an ephemeral key -> invalid 5/5 invalid
+PASS  revocation carrying an ephemeral signature -> invalid 5/5 invalid
+PASS  regular manifest without ephemeral key -> invalid 5/5 invalid
+PASS  regular manifest without ephemeral signature -> invalid 5/5 invalid
+PASS  regular manifest with bad ephemeral signature -> invalid 5/5 invalid
+PASS  revoked identity stays revoked (no higher sequence exists) 5/5 still hold revoked V2
+b_rotation_drill: 55 passed, 0 failed
+RESULT: PASS
+run_all: b_rotation_drill PASS
+===== c_compromise_sim =====
+c_compromise_sim: leaked-key blast radius + re-keying + revocation model
+test keys only: all seeds are SHA-256 of fixed public labels
+== 1. ML-KEM-768 blast radius (FIPS 203, clean-room mlkem.py) ==
+INFO  victim test ek sha256 4c8e5db3780dd36debca00e4782136b9bf7ed70790276052ce4c7ce5a1a9bbd8
+PASS  leaked dk recovers shared secrets 10/10 recovered
+PASS  wrong-key decapsulation recovers nothing 0/10 recovered
+PASS  leaked d alone recovers valid-ciphertext secrets 10/10 recovered (z is not on the success path)
+PASS  attacker dkPKE from leaked d matches victim dkPKE identical
+INFO  blast radius of a leaked ML-KEM static key: EVERY shared secret
+INFO  ever encapsulated under it (past and future), until re-keying
+== 2. ML-DSA-65 blast radius (FIPS 204, PyCryptodome 4.3.0) ==
+INFO  victim test pk sha256 c29b67ef4c72890521ce2d4bf90bc6984fc71c3d127709170445e0434b46528b
+PASS  leaked seed rebuilds identical sk sk identical
+PASS  leaked seed forges verifiable signatures 5/5 forged signatures verify against the victim pk
+PASS  public-only key cannot sign (API refusal) API refused (no private key)
+INFO  blast radius of a leaked ML-DSA seed: the attacker IS the validator
+INFO  until the manifest sequence moves (see script (b), drill 4)
+== 3. re-keying wall-clock (informational, never gated) ==
+liboqs-python faulthandler is disabled
+INFO  liboqs ML-KEM-768 keygen mean 0.25 ms (n=5)
+INFO  liboqs ML-DSA-65 keygen mean 0.08 ms (n=5)
+PASS  re-keying keygen completes both keygens returned in finite time
+NOTE  local keygen is milliseconds; the compromise-response bottleneck
+NOTE  is gossip propagation + operator action, not cryptography (see Sec. 4)
+== 4. revocation-propagation model [ESTIMASI] ==
+INFO  model: deterministic doubling, round = 5 s, one originator
+INFO  peers | fanout 2 rounds | fanout 2 seconds | fanout 3 rounds | fanout 3 seconds
+INFO      5 |               3 |               15 |               2 |               10
+INFO     21 |               5 |               25 |               3 |               15
+INFO     50 |               6 |               30 |               4 |               20
+INFO    100 |               7 |               35 |               5 |               25
+INFO    200 |               8 |               40 |               5 |               25
+PASS  model arithmetic N=5 fanout 2 3 rounds = 15 s
+PASS  model arithmetic N=21 fanout 2 5 rounds = 25 s
+PASS  model arithmetic N=100 fanout 2 7 rounds = 35 s
+PASS  model arithmetic N=100 fanout 3 5 rounds = 25 s
+PASS  model arithmetic N=200 fanout 2 8 rounds = 40 s
+NOTE  this is a MODEL of gossip propagation, not a live-network
+NOTE  measurement; a real network adds churn, partitions, and the
+NOTE  untrusted-capacity rule (see report Sec. 10.2)
+c_compromise_sim: 13 passed, 0 failed
+RESULT: PASS
+run_all: c_compromise_sim PASS
+===== d_keystore_checker =====
+d_keystore_checker: keystore permission / secret-handling checker
+fixtures are SYNTHETIC (TEST-SECRET markers), never real keys
+== dirty fixture: 7 defects found ==
+DEFECT  secret-backup-copy       /tmp/keystore-audit-xdruz34q/dirty/keystore/backup/validator.key.bak (archived copy of a secret)
+DEFECT  secret-in-nonsecret-file /tmp/keystore-audit-xdruz34q/dirty/keystore/logs/startup.log (secret material inside a non-secret file)
+DEFECT  secret-too-open          /tmp/keystore-audit-xdruz34q/dirty/keystore/node.key (mode 0o644 (want 0600 or stricter))
+DEFECT  secret-too-open          /tmp/keystore-audit-xdruz34q/dirty/keystore/shared.key (mode 0o660 (want 0600 or stricter))
+DEFECT  secret-too-open          /tmp/keystore-audit-xdruz34q/dirty/keystore/world.key (mode 0o666 (want 0600 or stricter))
+DEFECT  symlink-to-secret        /tmp/keystore-audit-xdruz34q/dirty/keystore/link.key (points at /tmp/keystore-audit-xdruz34q/dirty/keystore/validator.key)
+DEFECT  world-writable-dir       /tmp/keystore-audit-xdruz34q/dirty/keystore/keys (mode 0o777)
+PASS  dirty fixture defect count 7 defects (want 7)
+PASS  dirty fixture contains secret-too-open kinds: secret-backup-copy,secret-in-nonsecret-file,secret-too-open,symlink-to-secret,world-writable-dir
+PASS  dirty fixture contains secret-backup-copy kinds: secret-backup-copy,secret-in-nonsecret-file,secret-too-open,symlink-to-secret,world-writable-dir
+PASS  dirty fixture contains secret-in-nonsecret-file kinds: secret-backup-copy,secret-in-nonsecret-file,secret-too-open,symlink-to-secret,world-writable-dir
+PASS  dirty fixture contains symlink-to-secret kinds: secret-backup-copy,secret-in-nonsecret-file,secret-too-open,symlink-to-secret,world-writable-dir
+PASS  dirty fixture contains world-writable-dir kinds: secret-backup-copy,secret-in-nonsecret-file,secret-too-open,symlink-to-secret,world-writable-dir
+PASS  dirty fixture flags 3 too-open secrets node.key 0644, shared.key 0660, world.key 0666
+PASS  dirty fixture flags the backup copy as duplicate or backup validator.key.bak
+== clean fixture: 0 defects found ==
+PASS  clean fixture has 0 defects 0 defects
+== regression fixtures (review round 1) ==
+PASS  regression: scan root 0777 is flagged 1 defects
+PASS  regression: postfiatd.cfg [validation_seed] 0644 is flagged 1 defects
+PASS  regression: directory symlink to secret dir is followed 1 defects
+PASS  regression: nonexistent root is a finding 1 defects
+PASS  regression: public-only .pub file is not flagged 0 defects
+PASS  regression: secret file 0700 is flagged 1 defects
+d_keystore_checker: 15 passed, 0 failed
+RESULT: PASS
+run_all: d_keystore_checker PASS
+run_all: 4 passed, 0 failed

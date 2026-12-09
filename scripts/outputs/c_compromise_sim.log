@@ -1,0 +1,42 @@
+c_compromise_sim: leaked-key blast radius + re-keying + revocation model
+test keys only: all seeds are SHA-256 of fixed public labels
+== 1. ML-KEM-768 blast radius (FIPS 203, clean-room mlkem.py) ==
+INFO  victim test ek sha256 4c8e5db3780dd36debca00e4782136b9bf7ed70790276052ce4c7ce5a1a9bbd8
+PASS  leaked dk recovers shared secrets 10/10 recovered
+PASS  wrong-key decapsulation recovers nothing 0/10 recovered
+PASS  leaked d alone recovers valid-ciphertext secrets 10/10 recovered (z is not on the success path)
+PASS  attacker dkPKE from leaked d matches victim dkPKE identical
+INFO  blast radius of a leaked ML-KEM static key: EVERY shared secret
+INFO  ever encapsulated under it (past and future), until re-keying
+== 2. ML-DSA-65 blast radius (FIPS 204, PyCryptodome 4.3.0) ==
+INFO  victim test pk sha256 c29b67ef4c72890521ce2d4bf90bc6984fc71c3d127709170445e0434b46528b
+PASS  leaked seed rebuilds identical sk sk identical
+PASS  leaked seed forges verifiable signatures 5/5 forged signatures verify against the victim pk
+PASS  public-only key cannot sign (API refusal) API refused (no private key)
+INFO  blast radius of a leaked ML-DSA seed: the attacker IS the validator
+INFO  until the manifest sequence moves (see script (b), drill 4)
+== 3. re-keying wall-clock (informational, never gated) ==
+liboqs-python faulthandler is disabled
+INFO  liboqs ML-KEM-768 keygen mean 0.25 ms (n=5)
+INFO  liboqs ML-DSA-65 keygen mean 0.08 ms (n=5)
+PASS  re-keying keygen completes both keygens returned in finite time
+NOTE  local keygen is milliseconds; the compromise-response bottleneck
+NOTE  is gossip propagation + operator action, not cryptography (see Sec. 4)
+== 4. revocation-propagation model [ESTIMASI] ==
+INFO  model: deterministic doubling, round = 5 s, one originator
+INFO  peers | fanout 2 rounds | fanout 2 seconds | fanout 3 rounds | fanout 3 seconds
+INFO      5 |               3 |               15 |               2 |               10
+INFO     21 |               5 |               25 |               3 |               15
+INFO     50 |               6 |               30 |               4 |               20
+INFO    100 |               7 |               35 |               5 |               25
+INFO    200 |               8 |               40 |               5 |               25
+PASS  model arithmetic N=5 fanout 2 3 rounds = 15 s
+PASS  model arithmetic N=21 fanout 2 5 rounds = 25 s
+PASS  model arithmetic N=100 fanout 2 7 rounds = 35 s
+PASS  model arithmetic N=100 fanout 3 5 rounds = 25 s
+PASS  model arithmetic N=200 fanout 2 8 rounds = 40 s
+NOTE  this is a MODEL of gossip propagation, not a live-network
+NOTE  measurement; a real network adds churn, partitions, and the
+NOTE  untrusted-capacity rule (see report Sec. 10.2)
+c_compromise_sim: 13 passed, 0 failed
+RESULT: PASS
