@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Validator Keystore Post-Quantum Lifecycle Assessment</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2em auto; padding: 0 1em; line-height: 1.5; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #ccc; padding: 0.4em 0.6em; text-align: left; }
+th { background: #f0f0f0; }
+.num { text-align: right; }
+</style>
+</head>
+<body>
+<h1>Validator Keystore Post-Quantum Lifecycle Assessment</h1>
+<p>How ML-KEM and ML-DSA validator keys are generated, stored, used, rotated,
+and revoked — measured against FIPS 203 / FIPS 204 and a pinned postfiatd
+checkout (<code>24c5487d9bfc99171380960e4eeb1543a724cfae</code>).</p>
+<h2>Headline numbers</h2>
+<table>
+<tr><th>Script</th><th>What it measures</th><th class="num">Checks passed</th><th class="num">Failed</th></tr>
+<tr><td>(a) key-generation audit</td><td>ML-KEM dk layout, FIPS 203 §7.2/§7.3 checks through the real interfaces, ML-DSA sizes, seed determinism, hedged signing, length checks, liboqs cross-check</td><td class="num">123</td><td class="num">0</td></tr>
+<tr><td>(b) rotation drill</td><td>Manifest state machine: convergence 3 rounds / 15 s, mixed-version window 75 s / 18 generated validations (82/90 accepted), forgery rejected 5/5, revocation accepted 5/5</td><td class="num">55</td><td class="num">0</td></tr>
+<tr><td>(c) compromise simulation</td><td>Leaked ML-KEM key recovers 10/10 secrets; leaked <code>d</code> alone 10/10; unrelated key 0/10; leaked ML-DSA seed forges 5/5 signatures</td><td class="num">13</td><td class="num">0</td></tr>
+<tr><td>(d) keystore checker</td><td>7/7 planted defects found in a synthetic dirty keystore; 0 defects on the clean fixture; 6/6 regression cases pass</td><td class="num">15</td><td class="num">0</td></tr>
+<tr><td><strong>Total</strong></td><td><strong><code>sh scripts/run_all.sh --require-liboqs</code></strong></td><td class="num"><strong>206</strong></td><td class="num"><strong>0</strong></td></tr>
+</table>
+<h2>Key findings</h2>
+<ul>
+<li>A leaked ML-KEM static key recovers <strong>10/10</strong> shared secrets — and leaking only the key-generation randomness <code>d</code> does the same for valid ciphertexts.</li>
+<li>A leaked ML-DSA seed <strong>is</strong> the private key: it forges <strong>5/5</strong> signatures that verify against the victim public key.</li>
+<li>Rotation converges in <strong>3 gossip rounds (15 s)</strong> for 5 peers; revocation at sequence <code>0xFFFFFFFF</code> is permanent for a <strong>listed</strong> validator — an unlisted revocation can be evicted from a peer's cache.</li>
+<li>Seed-configured validators cannot rotate: <strong>5 manual peer updates</strong> vs <strong>0</strong> for manifest validators.</li>
+<li>Re-keying is sub-millisecond (liboqs, n=5; exact values in the log) — propagation and operator action, not cryptography, are the bottleneck.</li>
+<li>postfiatd at the pinned commit has <strong>no post-quantum key usage</strong>; validator secrets are plaintext in the config file with no permission check on load.</li>
+<li>A post-quantum manifest cannot be gossiped unchanged: key parsing accepts only 33-byte keys, only manifest version 0 is understood, the manifest cap is 512 bytes, and signature verification has no ML-DSA path (generic verify supports secp256k1 and Ed25519 only — see report §8).</li>
+</ul>
+<p>Full report: <a href="assessment-report.md">assessment-report.md</a>. Every claim maps to a script
++ unedited log line in <a href="claim-evidence-index.md">claim-evidence-index.md</a>. Reproduce from a
+fresh clone with the commands in <a href="fresh-clone-repro.md">fresh-clone-repro.md</a> — no
+credentials needed. All keys in the scripts are TEST keys from fixed,
+published seeds.</p>
+</body>
+</html>
